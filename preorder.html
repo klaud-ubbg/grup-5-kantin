@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G5 Kantin Online</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; background: #0f172a; color: #e2e8f0; }
+    .card { background: #1e293b; border-radius: 12px; padding: 20px; }
+    label { display: block; margin-top: 12px; font-size: 14px; }
+    select, input, button { width: 100%; padding: 10px; margin-top: 6px; border-radius: 8px; border: 0; font-size: 15px; box-sizing: border-box; }
+    input, select { background: #0f172a; color: #e2e8f0; }
+    button { background: #f59e0b; color: #0f172a; font-weight: 700; cursor: pointer; margin-top: 14px; }
+    .summary { margin-top: 14px; font-size: 15px; font-weight: 600; color: #fbbf24; }
+    .status { margin-top: 14px; padding: 12px; background: #0f172a; border-radius: 8px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>G5 Kantin Online</h1>
+    <p>pilihan menu yang di sediakan</p>
+
+    <form id="orderForm">
+      <label for="menu">Pilih Menu & Harga</label>
+      <select id="menu">
+        <option value="Nasi Goreng Kantin" data-price="15000">Nasi Goreng Kantin — Rp15.000</option>
+        <option value="Risol Mayo" data-price="5000">Risol Mayo — Rp5.000</option>
+        <option value="Es Campur" data-price="10000">Es Campur — Rp10.000</option>
+        <option value="Cappuccino" data-price="12000">Cappuccino — Rp12.000</option>
+        <option value="bakwan jagung" data-price="1000">bakwan jagung — Rp1.000</option>
+        <option value="tempe goreng" data-price="1000">tempe goreng — Rp1.000</option>
+        <option value="tahu isi" data-price="1000">tahu isi — Rp1.000</option>
+      </select>
+
+      <label for="qty">Jumlah</label>
+      <input id="qty" type="number" min="1" value="1" required />
+
+      <div class="summary" id="totalBox">Total: Rp15.000</div>
+      <button type="submit">Buat Pre-Order</button>
+    </form>
+
+    <div class="status" id="statusBox">Status: Menunggu pesanan</div>
+  </div>
+
+  <script>
+    const menuEl = document.getElementById("menu");
+    const qtyEl = document.getElementById("qty");
+    const totalBox = document.getElementById("totalBox");
+    const statusBox = document.getElementById("statusBox");
+    const steps = ["Received", "Preparing", "Ready"];
+    let activeTimer = null;
+
+    const formatRp = (n) => "Rp" + Number(n).toLocaleString("id-ID");
+
+    function updateTotal() {
+      const price = Number(menuEl.selectedOptions[0].dataset.price);
+      const qty = Math.max(1, Number(qtyEl.value) || 1);
+      totalBox.textContent = `Total: ${formatRp(price * qty)}`;
+      return { price, qty, total: price * qty };
+    }
+
+    menuEl.addEventListener("change", updateTotal);
+    qtyEl.addEventListener("input", updateTotal);
+
+    document.getElementById("orderForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (activeTimer) clearInterval(activeTimer);
+
+      const menu = menuEl.value;
+      const { qty, total } = updateTotal();
+      let i = 0;
+
+      statusBox.textContent = `${qty}x ${menu} (${formatRp(total)}) — Status: ${steps[i]}`;
+      activeTimer = setInterval(() => {
+        i += 1;
+        if (i >= steps.length) {
+          clearInterval(activeTimer);
+          return;
+        }
+        statusBox.textContent = `${qty}x ${menu} (${formatRp(total)}) — Status: ${steps[i]}`;
+      }, 1500);
+    });
+  </script>
+</body>
+</html>
