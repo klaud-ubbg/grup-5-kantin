@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Kantin Online">
+<rect width="512" height="512" rx="116" fill="#1F5D42"/>
+<path d="M186 170l50 50 100-112" stroke="#F0B24A" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<rect x="84" y="262" width="344" height="34" rx="17" fill="#F7F1E4"/>
+<path d="M112 296h288c-8 70-66 120-144 120s-136-50-144-120Z" fill="#F7F1E4"/>
+<rect x="200" y="408" width="112" height="28" rx="14" fill="#F7F1E4"/>
+</svg>
