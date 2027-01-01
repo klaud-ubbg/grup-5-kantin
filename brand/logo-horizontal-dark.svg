@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 468 128" fill="none" role="img" aria-label="Kantin Online - Kantin UBBG">
+  <g transform="translate(8 8) scale(0.21875)">
+
+  <rect width="512" height="512" rx="116" fill="#1F5D42"/>
+  <circle cx="404" cy="108" r="26" fill="#F0B24A"/>
+  <path d="M192 200c-11-18 11-31 0-50M256 190c-11-18 11-31 0-50M320 200c-11-18 11-31 0-50" stroke="#F7F1E4" stroke-width="22" stroke-linecap="round" fill="none"/>
+  <rect x="96" y="250" width="320" height="28" rx="14" fill="#F7F1E4"/>
+  <path d="M120 278h272c-10 76-64 126-136 126S130 354 120 278Z" fill="#F7F1E4"/>
+  <rect x="208" y="400" width="96" height="26" rx="13" fill="#F7F1E4"/>
+  </g>
+  <text x="136" y="68" font-family="'Bricolage Grotesque','Plus Jakarta Sans','Segoe UI',Arial,sans-serif" font-size="46" font-weight="800" letter-spacing="-1.6" fill="#F7F1E4">Kantin<tspan dx="10" fill="#F0B24A">Online</tspan></text>
+  <text x="138" y="96" font-family="'Plus Jakarta Sans','Segoe UI',Arial,sans-serif" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#A9B8AC">PRE-ORDER CANTEEN · KANTIN UBBG</text>
+</svg>
