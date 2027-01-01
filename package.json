@@ -1,0 +1,23 @@
+{
+  "name": "grup-5-kantin-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kantin Online (Group 5 — Cloud Computing, UBBG) — canteen pre-order microservices: Next.js storefront, Express API, Redis Streams worker.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "npm --prefix apps/api install && npm --prefix apps/worker install && npm --prefix apps/web install && npm --prefix tools install",
+    "demo:api": "npm --prefix apps/api run demo",
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev:api": "npm --prefix apps/api run dev",
+    "dev:worker": "npm --prefix apps/worker run dev",
+    "build": "npm --prefix apps/api run build && npm --prefix apps/worker run build && npm --prefix apps/web run build",
+    "typecheck": "npm --prefix apps/api run typecheck && npm --prefix apps/worker run typecheck && npm --prefix apps/web run typecheck",
+    "test": "npm --prefix apps/api test && npm --prefix apps/worker test",
+    "e2e": "node tools/e2e.mjs",
+    "docs:report": "node tools/build-report.mjs",
+    "docs:slides": "node tools/build-slides.mjs"
+  }
+}
