@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Kantin Online — Cloud Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1680px; height: 1050px; overflow: hidden; }
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    color: #17221C;
+    background: #F7F1E4;
+    position: relative;
+  }
+  .canvas { position: absolute; inset: 0; }
+
+  /* ---------- header ---------- */
+  .logo { position: absolute; left: 40px; top: 26px; }
+  .title { position: absolute; left: 108px; top: 30px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 31px; letter-spacing: -1.1px; line-height: 1.1; }
+  .title span { color: #1F5D42; }
+  .subtitle { position: absolute; left: 109px; top: 68px; font-size: 14px; font-weight: 600; color: #5D665F; letter-spacing: -.05px; }
+  .subtitle b { color: #17221C; font-weight: 800; }
+  .head-right { position: absolute; right: 40px; top: 30px; text-align: right; }
+  .head-right .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #17221C; color: #F7F1E4; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; letter-spacing: -.2px; }
+  .head-right .pill i { width: 8px; height: 8px; border-radius: 50%; background: #F0B24A; }
+  .head-right .meta { margin-top: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: #5D665F; }
+
+  /* ---------- cards ---------- */
+  .card {
+    position: absolute;
+    background: #FFFCF5;
+    border: 1.5px solid rgba(23, 34, 28, .14);
+    border-radius: 20px;
+    box-shadow: 0 2px 0 rgba(23, 34, 28, .04);
+    padding: 16px 18px 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card::before {
+    content: ''; position: absolute; left: 22px; right: 22px; top: 0; height: 4px; border-radius: 0 0 6px 6px;
+    background: var(--bar, #1F5D42);
+  }
+  .card--web { left: 282px; top: 158px; width: 360px; height: 744px; --bar: #17221C; }
+  .card--api { left: 716px; top: 158px; width: 366px; height: 318px; --bar: #1F5D42; }
+  .card--worker { left: 716px; top: 588px; width: 366px; height: 314px; --bar: #C8451B; }
+  .card--pg { left: 1186px; top: 158px; width: 458px; height: 318px; --bar: #F0B24A; }
+  .card--redis { left: 1186px; top: 588px; width: 458px; height: 314px; --bar: #1F5D42; }
+
+  .card-head { display: flex; align-items: flex-start; gap: 10px; }
+  .tile {
+    flex: none; width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 800; letter-spacing: -.3px;
+    background: #EFE6D3; color: #17221C;
+  }
+  .tile--vercel { background: #17221C; color: #F7F1E4; }
+  .tile--vercel svg { width: 18px; height: 18px; }
+  .card--api .tile { background: #DFECE3; color: #164532; }
+  .card--worker .tile { background: #F9E4DA; color: #A5350F; }
+  .card--pg .tile { background: #F8E8C8; color: #7A4A12; }
+  .card--redis .tile { background: #DFECE3; color: #164532; }
+  .head-text { min-width: 0; flex: 1; }
+  .card h2 { font-family: 'Bricolage Grotesque', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; }
+  .card .kicker { margin-top: 3px; font-size: 11px; font-weight: 600; color: #5D665F; line-height: 1.3; }
+  .badge {
+    flex: none; align-self: flex-start; padding: 4px 8px; border-radius: 7px; font-size: 9px; font-weight: 800;
+    letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; font-family: 'JetBrains Mono', monospace;
+  }
+  .badge--ink { background: #17221C; color: #F7F1E4; }
+  .badge--green { background: #DFECE3; color: #164532; }
+  .badge--terra { background: #F9E4DA; color: #A5350F; }
+  .badge--amber { background: #F8E8C8; color: #6E4310; }
+
+  .svc {
+    display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 9px; border-radius: 7px;
+    background: #EFE6D3; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: #2F3D35;
+  }
+  .svc i { width: 6px; height: 6px; border-radius: 50%; background: var(--dot, #1F5D42); }
+
+  /* route/status rows */
+  .rows { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+  .row {
+    display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 9px; background: #F7F1E4;
+    border: 1px solid rgba(23, 34, 28, .07);
+  }
+  .row code { font-family: 'JetBrains Mono', monospace; font-size: 10.6px; font-weight: 700; color: #17221C; white-space: nowrap; }
+  .row .desc { margin-left: auto; font-size: 10.4px; font-weight: 600; color: #5D665F; text-align: right; white-space: nowrap; }
+  .row .method { flex: none; padding: 2px 5px; border-radius: 5px; font-family: 'JetBrains Mono', monospace; font-size: 8.8px; font-weight: 800; letter-spacing: .2px; }
+  .m-post { background: #DFECE3; color: #164532; }
+  .m-get { background: #EFE6D3; color: #2F3D35; }
+  .m-patch { background: #F9E4DA; color: #A5350F; }
+  .m-put { background: #F8E8C8; color: #6E4310; }
+  .row .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #1F5D42; flex: none; }
+
+  /* web card extras */
+  .domain {
+    margin-top: 10px; display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-radius: 11px;
+    background: #17221C; color: #F7F1E4;
+  }
+  .domain small { display: block; font-size: 8.8px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(247, 241, 228, .58); }
+  .domain code { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; color: #F0B24A; letter-spacing: -.2px; }
+  .domain .lock { margin-left: auto; width: 24px; height: 24px; border-radius: 7px; background: rgba(247, 241, 228, .12); display: flex; align-items: center; justify-content: center; }
+  .web-section { margin-top: 11px; }
+  .mini-label { font-size: 9.5px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: #5D665F; }
+  .web-note { margin-top: 4px; font-size: 10.8px; line-height: 1.45; font-weight: 500; color: #2F3D35; }
+  .web-note b { color: #17221C; font-weight: 800; }
+  .web-note code { font-family: 'JetBrains Mono', monospace; font-size: 9.7px; font-weight: 700; background: #EFE6D3; padding: 1px 4px; border-radius: 4px; }
+  .web-foot { margin-top: auto; display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag { padding: 4px 8px; border-radius: 7px; background: #EFE6D3; font-size: 10px; font-weight: 700; color: #2F3D35; }
+  .stepper { margin-top: 6px; display: flex; align-items: center; gap: 5px; }
+  .step-pill { flex: 1; text-align: center; padding: 5px 3px; border-radius: 8px; font-size: 9.8px; font-weight: 800; background: #EFE6D3; color: #5D665F; }
+  .step-pill.done { background: #F8E8C8; color: #6E4310; }
+  .step-pill.now { background: #F9E4DA; color: #A5350F; }
+  .step-pill.ready { background: #DFECE3; color: #164532; }
+  .step-arrow { color: #8A958B; font-weight: 800; font-size: 11px; }
+  .stretch-grid { margin-top: 5px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .stretch { padding: 6px 8px; border-radius: 9px; background: #F7F1E4; border: 1px solid rgba(23, 34, 28, .07); }
+  .stretch strong { display: block; font-size: 10.5px; font-weight: 800; line-height: 1.2; }
+  .stretch em { display: block; font-style: normal; margin-top: 1px; font-size: 9.3px; font-weight: 600; color: #5D665F; white-space: nowrap; }
+
+  /* bullets */
+  .bullets { margin-top: 9px; display: flex; flex-direction: column; gap: 6px; }
+  .bullet { display: flex; gap: 7px; font-size: 11px; line-height: 1.4; font-weight: 500; color: #2F3D35; }
+  .bullet::before { content: ''; flex: none; width: 5px; height: 5px; margin-top: 5px; border-radius: 50%; background: #C8451B; }
+  .bullet code { font-family: 'JetBrains Mono', monospace; font-size: 9.8px; font-weight: 700; background: #EFE6D3; padding: 1px 4px; border-radius: 4px; color: #17221C; }
+  .bullet b { color: #17221C; }
+
+  /* supabase sections */
+  .stack-block { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #F7F1E4; border: 1px solid rgba(23, 34, 28, .07); }
+  .stack-block .sb-head { display: flex; align-items: center; gap: 6px; font-size: 9.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #164532; }
+  .stack-block .sb-head span { font-family: 'JetBrains Mono', monospace; font-size: 8.6px; padding: 2px 5px; border-radius: 4px; background: #DFECE3; color: #164532; letter-spacing: .3px; }
+  .stack-block p { margin-top: 3px; font-size: 10.4px; line-height: 1.42; font-weight: 500; color: #2F3D35; }
+  .stack-block p b { color: #17221C; font-weight: 800; }
+  .stack-block code { font-family: 'JetBrains Mono', monospace; font-size: 9.4px; font-weight: 700; background: #EFE6D3; padding: 1px 4px; border-radius: 4px; color: #17221C; }
+  .tbl-grid { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .tbl { padding: 3px 6px; border-radius: 6px; background: #FFFCF5; border: 1px solid rgba(23, 34, 28, .10); font-family: 'JetBrains Mono', monospace; font-size: 9.2px; font-weight: 700; color: #2F3D35; }
+
+  /* redis keys */
+  .keys { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+  .keyrow { display: flex; align-items: center; gap: 7px; padding: 5px 8px; border-radius: 8px; background: #F7F1E4; border: 1px solid rgba(23, 34, 28, .07); }
+  .keyrow code { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #17221C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .keyrow span { margin-left: auto; font-size: 9.4px; font-weight: 700; color: #5D665F; white-space: nowrap; }
+
+  /* users group */
+  .users {
+    position: absolute; left: 24px; top: 242px; width: 204px; height: 556px; border-radius: 24px;
+    border: 1.5px dashed rgba(23, 34, 28, .28); background: rgba(255, 252, 245, .6);
+  }
+  .users-label { position: absolute; left: 0; right: 0; top: 14px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 800; letter-spacing: 1.8px; color: #5D665F; }
+  .user-card { position: absolute; left: 12px; width: 178px; border-radius: 15px; background: #FFFCF5; border: 1.5px solid rgba(23, 34, 28, .12); padding: 12px 12px 11px; text-align: center; }
+  .user-card.a { top: 42px; }
+  .user-card.b { top: 292px; }
+  .user-avatar { width: 38px; height: 38px; margin: 0 auto 7px; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: #DFECE3; color: #164532; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; }
+  .user-card.b .user-avatar { background: #F9E4DA; color: #A5350F; }
+  .user-card h3 { font-family: 'Bricolage Grotesque', sans-serif; font-size: 15px; font-weight: 800; letter-spacing: -.3px; }
+  .user-card p { margin-top: 4px; font-size: 10px; line-height: 1.45; font-weight: 500; color: #2F3D35; }
+  .user-card .uc-tag { display: inline-block; margin-top: 7px; padding: 3px 7px; border-radius: 6px; background: #EFE6D3; font-family: 'JetBrains Mono', monospace; font-size: 8.8px; font-weight: 700; color: #2F3D35; }
+
+  /* footer CI/CD */
+  .cicd {
+    position: absolute; left: 24px; top: 944px; width: 1632px; height: 78px; border-radius: 18px; background: #17221C; color: #F7F1E4;
+    display: flex; align-items: center; gap: 13px; padding: 0 22px;
+  }
+  .cicd .tagline { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800; letter-spacing: 1.1px; color: #F0B24A; text-transform: uppercase; white-space: nowrap; }
+  .cicd .flow { display: flex; align-items: center; gap: 8px; margin-left: 4px; }
+  .cicd .node { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border-radius: 10px; background: rgba(247, 241, 228, .08); border: 1px solid rgba(247, 241, 228, .14); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+  .cicd .node b { color: #F0B24A; font-weight: 800; }
+  .cicd .node.gh { background: #F7F1E4; color: #17221C; border-color: transparent; }
+  .cicd .arrow { color: #F0B24A; font-weight: 800; font-size: 14px; }
+  .cicd .legend { margin-left: auto; display: flex; flex-direction: column; gap: 5px; font-size: 10.5px; font-weight: 600; color: rgba(247, 241, 228, .76); white-space: nowrap; }
+  .cicd .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .cicd .legend i { display: inline-block; width: 24px; height: 0; border-top: 2.5px solid #F0B24A; border-radius: 2px; }
+  .cicd .legend i.dash { border-top-style: dashed; border-top-color: #9CC5AE; }
+
+  /* arrow labels */
+  .alabel {
+    position: absolute; transform: translate(-50%, -50%); padding: 2px 6px; border-radius: 6px; background: #F7F1E4;
+    font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 700; color: #2F3D35; white-space: nowrap; letter-spacing: -.1px;
+    border: 1px solid rgba(23, 34, 28, .10);
+  }
+  svg.arrows { position: absolute; left: 0; top: 0; width: 1680px; height: 1050px; pointer-events: none; }
+  .flow-line { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .halo { fill: none; stroke: #F7F1E4; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <!-- ===================== HEADER ===================== -->
+  <svg class="logo" width="54" height="54" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="512" height="512" rx="116" fill="#1F5D42"/>
+    <circle cx="404" cy="108" r="26" fill="#F0B24A"/>
+    <path d="M192 200c-11-18 11-31 0-50M256 190c-11-18 11-31 0-50M320 200c-11-18 11-31 0-50" stroke="#F7F1E4" stroke-width="22" stroke-linecap="round" fill="none"/>
+    <rect x="96" y="250" width="320" height="28" rx="14" fill="#F7F1E4"/>
+    <path d="M120 278h272c-10 76-64 126-136 126S130 354 120 278Z" fill="#F7F1E4"/>
+    <rect x="208" y="400" width="96" height="26" rx="13" fill="#F7F1E4"/>
+  </svg>
+  <div class="title">Kantin Online <span>— Cloud Architecture</span></div>
+  <div class="subtitle"><b>Group 5</b> · Cloud Computing · ILKOM REG-01 · Universitas Bina Bangsa Getsempena</div>
+  <div class="head-right">
+    <div class="pill"><i></i> g5.cloud-projects.web.id</div>
+    <div class="meta">Containers &amp; Microservices · 3 deployed services · Supabase + Upstash</div>
+  </div>
+
+  <!-- ===================== USERS ===================== -->
+  <div class="users">
+    <div class="users-label">USERS</div>
+    <div class="user-card a">
+      <div class="user-avatar">ST</div>
+      <h3>Student</h3>
+      <p>Browses the menu, registers or signs in, pre-orders, pays at the counter and follows the live ticket.</p>
+      <span class="uc-tag">/ · /register · /akun</span>
+    </div>
+    <div class="user-card b">
+      <div class="user-avatar">KS</div>
+      <h3>Kitchen staff</h3>
+      <p>Registers a staff account first, signs in, runs the console, adds dishes with PNG photos, exports CSV.</p>
+      <span class="uc-tag">/admin · STAFF_EMAILS</span>
+    </div>
+  </div>
+
+  <!-- ===================== VERCEL / WEB ===================== -->
+  <div class="card card--web">
+    <div class="card-head">
+      <div class="tile tile--vercel">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 4.5 21.5 20h-19L12 4.5Z" fill="#F7F1E4"/></svg>
+      </div>
+      <div class="head-text">
+        <h2>Vercel — Web</h2>
+        <div class="kicker">apps/web · Next.js 16 · React 19</div>
+      </div>
+      <span class="badge badge--ink">Hobby · free</span>
+    </div>
+
+    <div class="domain">
+      <div>
+        <small>Live storefront</small>
+        <code>g5.cloud-projects.web.id</code>
+      </div>
+      <span class="lock" title="HTTPS">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F0B24A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      </span>
+    </div>
+
+    <div class="rows">
+      <div class="row"><code>/</code><span class="desc">Menu · real PNG photos · cart</span></div>
+      <div class="row"><code>/register · /login</code><span class="desc">Customer &amp; staff accounts</span></div>
+      <div class="row"><code>/akun</code><span class="desc">Pickup codes &amp; order history</span></div>
+      <div class="row"><code>/track/[code]</code><span class="desc">Live ticket · SSE + fallback</span></div>
+      <div class="row"><code>/admin</code><span class="desc">Kitchen Console · staff only</span></div>
+      <div class="row"><span class="live-dot"></span><code>/health</code><span class="desc">JSON health probe</span></div>
+    </div>
+
+    <div class="web-section">
+      <div class="mini-label">Accounts &amp; menu photos</div>
+      <p class="web-note">Customers register or sign in with <b>Supabase Auth</b>; guest checkout still works. Staff <b>register a staff account first</b>, then the Kitchen Console unlocks after their email is added to <code>STAFF_EMAILS</code>. Admins upload dish <b>PNG</b> photos from the Menu tab.</p>
+    </div>
+
+    <div class="web-section">
+      <div class="mini-label">Order journey on the tracking page</div>
+      <div class="stepper">
+        <span class="step-pill done">Received</span><span class="step-arrow">→</span>
+        <span class="step-pill now">Preparing</span><span class="step-arrow">→</span>
+        <span class="step-pill ready">Ready</span>
+      </div>
+      <p class="web-note" style="margin-top:5px">The tracking page opens an <b>SSE stream</b> through the API and falls back to short polling when the stream drops.</p>
+    </div>
+
+    <div class="web-section">
+      <div class="mini-label">Stretch goals inside the console</div>
+      <div class="stretch-grid">
+        <div class="stretch"><strong>CSV export</strong><em>today · 7 days · all time</em></div>
+        <div class="stretch"><strong>Telegram alert</strong><em>new order → kitchen group</em></div>
+      </div>
+    </div>
+
+    <div class="web-foot">
+      <span class="tag">Auto-deploy on push to main</span>
+      <span class="tag">Root: apps/web</span>
+      <span class="tag">No secrets in browser bundle</span>
+    </div>
+  </div>
+
+  <!-- ===================== RENDER / API ===================== -->
+  <div class="card card--api">
+    <div class="card-head">
+      <div class="tile">API</div>
+      <div class="head-text">
+        <h2>Orders API</h2>
+        <div class="kicker">Express 5 · TypeScript</div>
+      </div>
+      <span class="badge badge--green">Render · Docker</span>
+    </div>
+    <div class="svc"><i></i>kantin-api-g5 · :8080</div>
+    <div class="rows" style="margin-top:8px; gap:4px">
+      <div class="row" style="padding:4px 8px"><span class="method m-post">POST</span><code>/api/orders</code><span class="desc">server-side pricing → queue</span></div>
+      <div class="row" style="padding:4px 8px"><span class="method m-get">GET</span><code>/api/orders/mine</code><span class="desc">Bearer user · history</span></div>
+      <div class="row" style="padding:4px 8px"><span class="method m-patch">PATCH</span><code>/api/admin/orders/:code/status</code></div>
+      <div class="row" style="padding:4px 8px"><span class="method m-post">POST</span><code>/api/admin/uploads</code><span class="desc">PNG · max 5 MB</span></div>
+    </div>
+    <div class="bullet" style="margin-top:8px"><span>Staff routes verify a <b>Supabase Auth bearer token</b> and check <code>STAFF_EMAILS</code>. <code>/health</code> reports DB &amp; Redis latency.</span></div>
+  </div>
+
+  <!-- ===================== RENDER / WORKER ===================== -->
+  <div class="card card--worker">
+    <div class="card-head">
+      <div class="tile">WK</div>
+      <div class="head-text">
+        <h2>Kitchen Worker</h2>
+        <div class="kicker">Node 22 · Redis Streams consumer</div>
+      </div>
+      <span class="badge badge--terra">Render · Docker</span>
+    </div>
+    <div class="svc" style="--dot:#C8451B"><i></i>kantin-worker-g5 · :8081</div>
+    <div class="bullets">
+      <div class="bullet"><span>Reads <code>kantin:orders:jobs</code> in group <code>kitchen-workers</code>; reclaims idle jobs with <code>XAUTOCLAIM</code>.</span></div>
+      <div class="bullet"><span>Computes <b>ETA = clamp(5, 45, max prep + 2 × orders ahead)</b>, stores it and publishes the event.</span></div>
+      <div class="bullet"><span>Outbox sweeper picks up orders still <code>pending</code> after 8 s; overdue sweeper flags orders untouched for 10 min.</span></div>
+      <div class="bullet"><span>Optional <b>Telegram alert</b> per new order · retries with backoff · exposes <code>GET /health</code>.</span></div>
+    </div>
+  </div>
+
+  <!-- ===================== SUPABASE ===================== -->
+  <div class="card card--pg">
+    <div class="card-head">
+      <div class="tile">PG</div>
+      <div class="head-text">
+        <h2>Supabase — Postgres · Auth · Storage</h2>
+        <div class="kicker">Managed cloud database · Session pooler · TLS</div>
+      </div>
+      <span class="badge badge--amber">Free</span>
+    </div>
+
+    <div class="stack-block">
+      <div class="sb-head">PostgreSQL 15 <span>source of truth</span></div>
+      <div class="tbl-grid">
+        <span class="tbl">orders</span><span class="tbl">order_items</span><span class="tbl">order_events</span>
+        <span class="tbl">menu_items</span><span class="tbl">categories</span><span class="tbl">notifications</span>
+      </div>
+      <p>Orders include optional <code>customer_email</code>; line items snapshot <code>image_url</code>. <b>RLS on all 6 tables</b>; public SELECT only on the menu.</p>
+    </div>
+
+    <div class="stack-block">
+      <div class="sb-head">Auth <span>customer · staff</span></div>
+      <p>Email + password via Supabase Auth. Staff register first, then sign in once their verified email is in <code>STAFF_EMAILS</code> (fail closed when empty).</p>
+    </div>
+
+    <div class="stack-block">
+      <div class="sb-head">Storage <span>menu-images</span></div>
+      <p>Public bucket for admin-uploaded dish PNGs served from <code>/storage/v1/object/public/menu-images/menu/…</code>. Server-only service-role key.</p>
+    </div>
+  </div>
+
+  <!-- ===================== UPSTASH REDIS ===================== -->
+  <div class="card card--redis">
+    <div class="card-head">
+      <div class="tile">RD</div>
+      <div class="head-text">
+        <h2>Upstash Redis</h2>
+        <div class="kicker">Serverless Redis · TLS</div>
+      </div>
+      <span class="badge badge--green">Free</span>
+    </div>
+    <div class="keys">
+      <div class="keyrow"><code>kantin:orders:jobs</code><span>Stream · jobs</span></div>
+      <div class="keyrow"><code>kitchen-workers</code><span>Consumer group</span></div>
+      <div class="keyrow"><code>kantin:orders:events</code><span>Pub/Sub → SSE</span></div>
+      <div class="keyrow"><code>kantin:worker:heartbeat</code><span>TTL 45 s</span></div>
+      <div class="keyrow"><code>kantin:worker:processed</code><span>Counters (+ failed)</span></div>
+    </div>
+    <p class="web-note" style="margin-top:8px"><b>The queue between services.</b> If Redis is briefly unavailable the order stays <code>pending</code> in Postgres and the worker’s outbox sweeper processes it.</p>
+  </div>
+
+  <!-- ===================== ARROWS ===================== -->
+  <svg class="arrows" viewBox="0 0 1680 1050" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="a-ink" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5 8.6 5 1 8.5" fill="none" stroke="#17221C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <marker id="a-green" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5 8.6 5 1 8.5" fill="none" stroke="#1F5D42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <marker id="a-terra" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5 8.6 5 1 8.5" fill="none" stroke="#C8451B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <marker id="a-amber" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5 8.6 5 1 8.5" fill="none" stroke="#C58A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    </defs>
+
+    <!-- Users -> Web -->
+    <line x1="230" y1="520" x2="278" y2="520" stroke="#17221C" stroke-width="2.4" stroke-linecap="round" marker-end="url(#a-ink)"/>
+
+    <!-- Web <-> API -->
+    <line x1="646" y1="242" x2="712" y2="242" stroke="#1F5D42" stroke-width="2.4" stroke-linecap="round" marker-start="url(#a-green)" marker-end="url(#a-green)"/>
+
+    <!-- API <-> Supabase -->
+    <line x1="1086" y1="242" x2="1182" y2="242" stroke="#C58A2B" stroke-width="2.4" stroke-linecap="round" marker-start="url(#a-amber)" marker-end="url(#a-amber)"/>
+
+    <!-- Worker -> Supabase (drawn first, hops under) -->
+    <path class="halo" d="M900 588 V558 H1450 V480"/>
+    <path class="flow-line" d="M900 588 V558 H1450 V480" stroke="#1F5D42" marker-end="url(#a-green)"/>
+
+    <!-- API <-> Redis (XADD/PUBLISH + SUBSCRIBE) -->
+    <path class="halo" d="M1010 476 V520 H1500 V584"/>
+    <path class="flow-line" d="M1010 476 V520 H1500 V584" stroke="#C8451B" marker-start="url(#a-terra)" marker-end="url(#a-terra)"/>
+
+    <!-- Redis -> Worker (consume jobs) -->
+    <line x1="1182" y1="654" x2="1086" y2="654" stroke="#1F5D42" stroke-width="2.4" stroke-linecap="round" marker-end="url(#a-green)"/>
+
+    <!-- Worker -> Redis (publish + heartbeat) -->
+    <line x1="1086" y1="790" x2="1182" y2="790" stroke="#C8451B" stroke-width="2.4" stroke-linecap="round" marker-end="url(#a-terra)"/>
+  </svg>
+
+  <!-- Arrow labels -->
+  <div class="alabel" style="left: 254px; top: 499px;">HTTPS</div>
+  <div class="alabel" style="left: 679px; top: 220px;">REST · SSE</div>
+  <div class="alabel" style="left: 1134px; top: 220px;">SQL · TLS</div>
+  <div class="alabel" style="left: 1240px; top: 505px;">XADD · PUBLISH ↔ SUBSCRIBE</div>
+  <div class="alabel" style="left: 1134px; top: 674px;">XREADGROUP</div>
+  <div class="alabel" style="left: 1134px; top: 768px;">PUBLISH · hb</div>
+  <div class="alabel" style="left: 1180px; top: 546px;">ETA · audit rows</div>
+
+  <!-- ===================== CI/CD FOOTER ===================== -->
+  <div class="cicd">
+    <span class="tagline">GitHub → CI/CD</span>
+    <div class="flow">
+      <span class="node gh">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#17221C"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.7 2.7 1.2 3.4.9.1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.7.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>
+        push to <b>main</b>
+      </span>
+      <span class="arrow">→</span>
+      <span class="node">GitHub Actions <b>· typecheck · 27 tests · build · Docker</b></span>
+      <span class="arrow">→</span>
+      <span class="node">Vercel <b>auto-deploy</b> + Render <b>auto-deploy</b></span>
+    </div>
+    <div class="legend">
+      <span><i></i> request / data flow</span>
+      <span><i class="dash"></i> every service exposes GET /health</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
